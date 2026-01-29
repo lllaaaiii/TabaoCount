@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>淘寶分帳計算機</title>
+    <style>
+        :root {
+            /* --- 純淨杏仁配色 Pure Almond Palette --- */
+            --bg-main: #FAF7F2;          /* 更中性的米杏色背景 */
+            --bg-card: #FFFFFF;          /* 純白卡片 */
+            
+            /* 主色調：去紅調的暖杏仁/沙色 */
+            --accent-color: #CC9966;     
+            --accent-hover: #B38659;     /* 深一點的烤杏仁色 */
+            --accent-light: #F4EDE6;     /* 極淺的米色 (選中背景) */
+            
+            /* 文字顏色：暖棕灰色系 */
+            --text-primary: #605046;     
+            --text-secondary: #998A80;   
+            --text-placeholder: #D1C7C0;
+
+            /* 功能色 */
+            --danger: #C97A7A;           /* 偏磚紅的暖色，不帶粉調 */
+            --border-light: #EBE4DE;     
+            
+            /* 質感設定 */
+            --radius-lg: 18px;
+            --radius-md: 12px;
+            --radius-pill: 50px;
+            /* 更深邃一點的暖色陰影 */
+            --shadow-soft: 0 6px 20px rgba(204, 153, 102, 0.12); 
+            /* 按鈕立體陰影 */
+            --shadow-btn: 0 4px 6px rgba(204, 153, 102, 0.25), 0 1px 3px rgba(204, 153, 102, 0.1);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            max-width: 550px;
+            margin: 0 auto;
+            padding: 20px;
+            padding-bottom: 90px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--accent-color);
+            margin: 15px 0 25px 0;
+            font-size: 1.4rem;
+            letter-spacing: 1px;
+            font-weight: 700;
+            text-shadow: 0 1px 2px rgba(204, 153, 102, 0.1);
+        }
+        
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 24px 20px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-soft);
+            border: 1px solid rgba(255,255,255,0.8);
+        }
+
+        h2 { 
+            margin: 0 0 16px 0; 
+            font-size: 1.05rem; 
+            font-weight: 600;
+            color: var(--accent-color);
+            display: flex;
+            align-items: center;
+            letter-spacing: 0.5px;
+        }
+        h2::before {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent-color);
+            border-radius: 50%;
+            margin-right: 10px;
+            opacity: 0.9;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .input-field, textarea.input-field {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid var(--border-light); /* 輕微邊框增加扎實感 */
+            background-color: #FAF8F6;
+            border-radius: var(--radius-md);
+            font-size: 16px;
+            box-sizing: border-box;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.03); /* 內部微陰影 */
+        }
+        .input-field:focus {
+            outline: none;
+            background-color: #FFF;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px var(--accent-light);
+        }
+        textarea.input-field { resize: vertical; min-height: 48px; }
+
+        /* 商品列樣式 */
+        .item-row {
+            background: #fff;
+            border-radius: var(--radius-md);
+            padding: 14px;
+            margin-bottom: 14px;
+            border: 1px solid var(--border-light);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+        }
+        
+        .row-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        
+        .price-input-wrapper {
+            flex-grow: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            background-color: #FAF8F6;
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-md);
+            padding: 0 14px;
+            transition: all 0.3s ease;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.03);
+        }
+        .price-input-wrapper:focus-within {
+            background-color: #FFF;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px var(--accent-light);
+        }
+
+        .currency-symbol {
+            color: var(--accent-color);
+            font-weight: bold;
+            margin-right: 4px;
+            font-size: 1rem;
+        }
+        
+        .input-field.price-input {
+            background: transparent;
+            padding: 10px 0;
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--text-primary);
+            border: none;
+            box-shadow: none;
+        }
+        .input-field.price-input:focus { box-shadow: none; border: none; }
+
+        /* 人員選單 Chips - 修正對齊問題 */
+        .member-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-top: 4px;
+            align-items: center; /* 確保整行對齊 */
+        }
+        .chip {
+            /* 使用 inline-flex 和固定高度來確保對齊 */
+            display: inline-flex;
+            align-items: center;
+            height: 34px; 
+            padding: 0 8px 0 14px; 
+            border-radius: var(--radius-pill);
+            background: var(--accent-light); 
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s ease;
+            gap: 8px;
+            border: 1px solid var(--border-light);
+            box-sizing: border-box;
+            font-weight: 500;
+        }
+        /* 微調文字位置 */
+        .chip span {
+            margin-top: 1px; 
+        }
+        .chip:active { transform: scale(0.97); }
+        
+        /* 選中狀態 */
+        .chip.active {
+            background: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+            box-shadow: 0 2px 8px rgba(204, 153, 102, 0.4);
+            padding-right: 5px; 
+        }
+        
+        /* 份數輸入框 */
+        .chip-input {
+            display: none; 
+            width: 42px;
+            height: 26px; /* 略小於 chip 高度 */
+            border: none;
+            border-radius: 13px;
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--accent-color);
+            background: #FFF;
+            font-weight: bold;
+            padding: 0;
+            line-height: 26px;
+        }
+        .chip-input:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(255,255,255,0.7);
+        }
+        /* Chrome, Safari, Edge, Opera 去除數字輸入框箭頭 */
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        /* Firefox 去除箭頭 */
+        input[type=number] { -moz-appearance: textfield; }
+
+        .chip.active .chip-input { display: block; }
+
+        /* 按鈕樣式 - 增加陰影與立體感 */
+        .btn {
+            border: none;
+            padding: 12px 20px;
+            border-radius: var(--radius-pill);
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            letter-spacing: 0.5px;
+            position: relative;
+        }
+        
+        /* 主按鈕 */
+        .btn-primary {
+            background: var(--accent-color);
+            color: white;
+            box-shadow: var(--shadow-btn);
+        }
+        .btn-primary:hover { 
+            background: var(--accent-hover); 
+            box-shadow: 0 6px 10px rgba(204, 153, 102, 0.3), 0 2px 4px rgba(204, 153, 102, 0.1);
+        }
+        .btn-primary:active { 
+            transform: translateY(2px); /* 下壓效果 */
+            box-shadow: 0 2px 4px rgba(204, 153, 102, 0.25);
+        }
+        
+        /* 次要按鈕 (新增) */
+        .btn-outline {
+            background: #FFFFFF;
+            border: 1px solid var(--border-light);
+            color: var(--accent-color);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); /* 輕微浮起 */
+        }
+        .btn-outline:hover { 
+            background: var(--accent-light); 
+            border-color: var(--accent-color);
+        }
+        .btn-outline:active { 
+            transform: translateY(1px);
+            box-shadow: none;
+        }
+
+        /* 刪除按鈕 */
+        .btn-delete {
+            width: 38px;
+            height: 38px;
+            border-radius: var(--radius-md);
+            background: #FFFFFF;
+            border: 1px solid var(--border-light);
+            color: var(--danger);
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: all 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); /* 輕微浮起 */
+        }
+        .btn-delete:hover {
+            background: var(--danger);
+            color: white;
+            border-color: var(--danger);
+            box-shadow: 0 4px 8px rgba(201, 122, 122, 0.3);
+        }
+        .btn-delete:active { transform: translateY(1px); box-shadow: none; }
+
+        .bottom-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(250, 247, 242, 0.95); /* 配合背景色 */
+            backdrop-filter: blur(12px);
+            padding: 15px 20px;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.04);
+            display: flex;
+            gap: 15px;
+            z-index: 100;
+            max-width: 550px;
+            margin: 0 auto;
+            border-top: 1px solid rgba(255,255,255,0.8);
+        }
+
+        #result-area { display: none; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .result-table { width: 100%; border-collapse: separate; border-spacing: 0 8px; margin-top: 10px; }
+        .result-table tr { background: #fff; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+        .result-table td { 
+            padding: 16px; 
+            color: var(--text-primary);
+            border: 1px solid var(--border-light);
+        }
+        .result-table td:first-child { border-radius: 10px 0 0 10px; border-right: none; }
+        .result-table td:last-child { border-radius: 0 10px 10px 0; border-left: none; }
+
+        .result-amount {
+            text-align: right;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--accent-color);
+        }
+        .total-row td { 
+            background: var(--accent-light);
+            color: var(--accent-color);
+            font-weight: bold; 
+            border-color: transparent;
+        }
+        
+        .helper-text {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-top: 15px;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>淘寶分帳計算機</h1>
+
+    <div class="card">
+        <h2>成員與總金額</h2>
+        <div style="margin-bottom: 18px;">
+            <label class="form-label">成員名單 (用空格隔開)</label>
+            <textarea id="memberListInput" class="input-field" placeholder="例如：我 媽媽 妹妹" onblur="updateMembers()">我 朋友A 朋友B</textarea>
+        </div>
+        <div>
+            <label class="form-label">刷卡總金額 (台幣)</label>
+            <input type="number" id="finalTotal" class="input-field" placeholder="例如：12500" inputmode="decimal" style="font-weight:bold; font-size:1.1rem; letter-spacing:1px;">
+        </div>
+    </div>
+
+    <div class="card" style="background: transparent; box-shadow: none; padding: 0; border: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding: 0 5px;">
+             <h2 style="margin:0; font-size:1.05rem;">商品分配</h2>
+        </div>
+       
+        <div id="items-container"></div>
+        
+        <div class="helper-text">
+            💡 點選人名分配，框內數字可修改份數 (預設為1)
+        </div>
+    </div>
+
+    <div class="bottom-bar">
+        <button class="btn btn-outline" onclick="addItem()" style="flex:1; max-width: 130px;">＋ 新增商品</button>
+        <button class="btn btn-primary" onclick="calculate()" style="flex:2;">開始計算</button>
+    </div>
+
+    <div class="card" id="result-area">
+        <h2>計算結果</h2>
+        <div id="rate-info" style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:15px; background:var(--accent-light); padding:10px; border-radius:10px; text-align:center; border: 1px solid var(--border-light);"></div>
+        <table class="result-table">
+            <tbody id="result-tbody"></tbody>
+        </table>
+    </div>
+
+    <script>
+        let members = [];
+
+        window.onload = function() {
+            updateMembers();
+            addItem(); 
+        };
+
+        function updateMembers() {
+            const raw = document.getElementById('memberListInput').value;
+            const newMembers = raw.split(/[\s,，]+/).filter(n => n.trim() !== '');
+            if (JSON.stringify(members) !== JSON.stringify(newMembers)) {
+                members = newMembers;
+                renderAllMemberButtons();
+            }
+        }
+
+        function addItem() {
+            const container = document.getElementById('items-container');
+            const div = document.createElement('div');
+            div.className = 'item-row';
+            div.innerHTML = `
+                <div class="row-header">
+                    <div class="price-input-wrapper">
+                        <span class="currency-symbol">¥</span>
+                        <input type="number" class="input-field price-input" placeholder="輸入金額" inputmode="decimal">
+                    </div>
+                    <button class="btn btn-delete" onclick="this.closest('.item-row').remove()">×</button>
+                </div>
+                <div class="member-chips"></div>
+            `;
+            container.appendChild(div);
+            renderMemberButtonsForRow(div.querySelector('.member-chips'));
+            div.querySelector('input').focus();
+            setTimeout(() => { div.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 100);
+        }
+
+        function renderAllMemberButtons() {
+            document.querySelectorAll('.member-chips').forEach(container => {
+                const oldState = {};
+                container.querySelectorAll('.chip').forEach(chip => {
+                    if(chip.classList.contains('active')) {
+                        const input = chip.querySelector('.chip-input');
+                        oldState[chip.dataset.name] = input ? parseFloat(input.value) : 1;
+                    }
+                });
+                renderMemberButtonsForRow(container, oldState);
+            });
+        }
+
+        function renderMemberButtonsForRow(container, savedState = {}) {
+            container.innerHTML = '';
+            if (members.length === 0) {
+                container.innerHTML = '<span style="color:var(--text-placeholder); font-size:0.85rem; padding:8px;">↖ 請先上方輸入成員</span>';
+                return;
+            }
+
+            members.forEach(m => {
+                const chip = document.createElement('div');
+                chip.className = 'chip';
+                chip.dataset.name = m;
+                
+                const nameSpan = document.createElement('span');
+                nameSpan.innerText = m;
+                chip.appendChild(nameSpan);
+
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.className = 'chip-input';
+                input.value = 1; 
+                input.min = 0;
+                input.step = 0.5; 
+                
+                input.onclick = (e) => { e.stopPropagation(); };
+                
+                chip.appendChild(input);
+
+                if (savedState[m] !== undefined) {
+                    chip.classList.add('active');
+                    input.value = savedState[m];
+                }
+
+                chip.onclick = () => {
+                    if (chip.classList.contains('active')) {
+                        chip.classList.remove('active');
+                        input.value = 1; 
+                    } else {
+                        chip.classList.add('active');
+                    }
+                };
+
+                container.appendChild(chip);
+            });
+        }
+
+        function calculate() {
+            const finalTotal = parseFloat(document.getElementById('finalTotal').value);
+            if (!finalTotal) { alert("請輸入刷卡總金額"); document.getElementById('finalTotal').focus(); return; }
+            
+            let totalOriginal = 0;
+            let personBills = {};
+            let personDetails = {};
+
+            members.forEach(m => {
+                personBills[m] = 0;
+                personDetails[m] = [];
+            });
+
+            const rows = document.querySelectorAll('.item-row');
+            rows.forEach((row) => {
+                const price = parseFloat(row.querySelector('.price-input').value);
+                if (isNaN(price)) return; 
+                
+                const chips = row.querySelectorAll('.chip.active');
+                if (chips.length === 0) return; 
+
+                let rowTotalWeight = 0;
+                let rowBuyers = [];
+                
+                chips.forEach(chip => {
+                    const input = chip.querySelector('.chip-input');
+                    let w = parseFloat(input.value);
+                    if (isNaN(w) || w <= 0) w = 1; 
+                    
+                    rowTotalWeight += w;
+                    rowBuyers.push({ name: chip.dataset.name, weight: w });
+                });
+                
+                totalOriginal += price;
+                
+                rowBuyers.forEach(buyer => {
+                    personDetails[buyer.name].push({ originalPrice: price, myWeight: buyer.weight, totalWeight: rowTotalWeight });
+                });
+            });
+
+            if (totalOriginal === 0) { alert("請至少輸入一項有效的商品金額並選擇購買人"); return; }
+            const rate = finalTotal / totalOriginal;
+
+            for (let name in personDetails) {
+                personDetails[name].forEach(item => {
+                    let myCost = (item.originalPrice * rate) * (item.myWeight / item.totalWeight);
+                    personBills[name] += myCost;
+                });
+            }
+
+            const resultArea = document.getElementById('result-area');
+            const tbody = document.getElementById('result-tbody');
+            const rateInfo = document.getElementById('rate-info');
+            
+            resultArea.style.display = 'block';
+            rateInfo.innerHTML = `匯率係數: <strong>${rate.toFixed(4)}</strong> <br>(總原價 ¥${totalOriginal.toFixed(2)} → NT$${finalTotal})`;
+            
+            let html = '';
+            let checkSum = 0;
+            const sortedNames = Object.keys(personBills).sort((a,b) => personBills[b] - personBills[a]);
+
+            sortedNames.forEach(name => {
+                const amount = Math.round(personBills[name]);
+                if (amount === 0 && personDetails[name].length === 0) return; 
+                checkSum += amount;
+                const count = personDetails[name].length;
+                html += `<tr>
+                        <td>
+                            <div style="font-weight:600; font-size:1.05rem;">${name}</div>
+                            <div style="font-size:0.85rem; color:var(--text-secondary); margin-top:4px;">共 ${count} 項商品</div>
+                        </td>
+                        <td class="result-amount"><small style="font-size:0.9rem; font-weight:normal; margin-right:2px;">NT$</small>${amount}</td>
+                    </tr>`;
+            });
+
+            html += `<tr class="total-row"><td>總計驗算</td><td class="result-amount" style="color:inherit;"><small style="font-size:0.9rem; font-weight:normal; margin-right:2px;">NT$</small>${checkSum}</td></tr>`;
+            tbody.innerHTML = html;
+            setTimeout(() => { resultArea.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 100);
+        }
+    </script>
+</body>
+</html>
